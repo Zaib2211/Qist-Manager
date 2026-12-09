@@ -37,6 +37,9 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Enable phone and Google Drive backup
+        run: python3 scripts/enable-backup.py
+
       - name: Build APK
         run: gradle -p QistManager-Android assembleDebug
 

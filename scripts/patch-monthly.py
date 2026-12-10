@@ -51,7 +51,7 @@ j = j.replace('webView.setWebViewClient(new WebViewClient());', 'webView.setWebV
 j = j.replace('import android.graphics.Color;', 'import android.graphics.Color;\nimport android.graphics.pdf.PdfDocument;\nimport android.view.Gravity;\nimport android.view.View;\nimport android.widget.TextView;\nimport org.json.JSONObject;')
 j = j.replace('private static final int OPEN_BACKUP = 7102;', 'private static final int OPEN_BACKUP = 7102;\n    private static final int CREATE_RECEIPT = 7103;')
 j = j.replace('private String pendingBackup;', 'private String pendingBackup;\n    private JSONObject pendingReceipt;')
-j = j.replace('@JavascriptInterface public void saveBackup(String json) { runOnUiThread(() -> beginSave(json)); }', '@JavascriptInterface public void saveBackup(String json) { runOnUiThread(() -> beginSave(json)); }\n            @JavascriptInterface public void createReceipt(String json) { runOnUiThread(() -> beginReceipt(json)); }')
+j = j.replace('@JavascriptInterface public void saveBackup(String json) { runOnUiThread(() -> beginSave(json)); }', '@JavascriptInterface public void saveBackup(String json) { runOnUiThread(() -> beginSave(json)); }\n            @JavascriptInterface public void createReceipt(String json) { runOnUiThread(() -> beginReceipt(json)); }\n            @JavascriptInterface public void openContact(String kind, String number) { runOnUiThread(() -> launchContact(kind, number)); }')
 methods = r'''
     private void beginReceipt(String json) {
         try {

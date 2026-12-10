@@ -104,3 +104,71 @@ j = j.replace('    @Override protected void onActivityResult', methods + '\n    
 j = j.replace('        if (requestCode == CREATE_BACKUP) {', '        if (requestCode == CREATE_RECEIPT) {\n            if (resultCode == RESULT_OK && data != null && data.getData() != null && pendingReceipt != null) writeReceipt(data.getData()); else pendingReceipt = null;\n        } else if (requestCode == CREATE_BACKUP) {')
 java.write_text(j, encoding="utf-8")
 print("Monthly features and Urdu PDF receipt patched")
+
+
+# Fix customer phone storage and native contact intents.
+s = s.replace(
+    '\${f("Product","fp",c.product,"text")}',
+    '\${f("Product","fp",c.product,"text")}\${f("Phone number (Pakistan format)","fphone",c.phone||"","tel")}'
+)
+s = s.replace(
+    'const o={name,product:$("#fp").value.trim(),cost:val("fc")',
+    'const o={name,product:$("#fp").value.trim(),phone:$("#fphone").value.trim(),cost:val("fc")'
+)
+a = s.index("function contactCustomer(")
+b = s.index("function customerReceipt(", a)
+s = s[:a] + r'''function contactCustomer(id,kind){
+ const c=D.find(x=>x.id===id);if(!c)return;
+ const p=String(c.phone||"").trim();
+ if(!p){alert2("Pehle Edit mein customer ka phone number add karein");sel=id;edit=id;tab="add";render();return}
+ if(window.Android&&Android.openContact){Android.openContact(kind,p);return}
+ alert2("Contact feature sirf installed Android app mein kaam karega");
+}
+''' + s[b:]
+a = s.index("function mon(){")
+b = s.index("function addPay(){", a)
+s = s[:a] + r'''function saveMonthPayment(id){
+ const c=D.find(x=>x.id===id),el=document.getElementById("mp-"+id);if(!c||!el)return;
+ const a=Number(el.value),already=recv(c,mm),due=Math.min(c.monthly,rem(c)+already),left=Math.max(0,due-already);
+ if(!Number.isFinite(a)||a<0||a>left){alert2("Raqam 0 se "+n(left)+" ke darmiyan honi chahiye");return}
+ if(a>0){const dt=document.getElementById("md-"+id);c.pay.push({d:(dt&&dt.value)||mm+"-01",a});}
+ save();render();
+}
+function mon(){
+ const rows=D.map(c=>{const r=recv(c,mm),due=Math.min(c.monthly,rem(c)+r);return{c,r,due,left:Math.max(0,due-r)}}).filter(x=>x.due>0);
+ const S=f=>rows.reduce((a,x)=>a+f(x),0),E=S(x=>x.due),R=S(x=>x.r),L=S(x=>x.left),P=S(x=>x.r*prof(x.c)/Math.max(1,x.c.total));
+ const ms={};D.forEach(c=>c.pay.forEach(p=>{const m=p.d.slice(0,7);ms[m]=ms[m]||{r:0,p:0};ms[m].r+=p.a;ms[m].p+=p.a*prof(c)/Math.max(1,c.total)}));
+ const keys=Object.keys(ms).sort().reverse();
+ return '<h1>Mahana Hisab</h1><div class="mn"><button class="s" onclick="mm=shift(mm,-1);render()">‹</button><b>'+ML(mm)+'</b><button class="s" onclick="mm=shift(mm,1);render()">›</button></div>'+
+ '<div class="g"><div class="c"><div class="k">Is Month Ki Qist</div><div class="v">'+n(E)+'</div></div><div class="c"><div class="k">Profit (wasooli par)</div><div class="v pos">'+n(P)+'</div></div>'+
+ '<div class="c rb"><div class="k">Received</div><div class="v bl">'+n(R)+'</div></div><div class="c rr"><div class="k">Remaining</div><div class="v neg">'+n(L)+'</div></div></div>'+
+ '<div class="sec">CUSTOMERS ('+rows.filter(x=>x.r>0).length+' received · '+rows.filter(x=>x.r===0).length+' zero received)</div>'+
+ (rows.map(x=>'<div class="c item rb" onclick="sel=\\''+x.c.id+'\\';tab=\\'det\\';render()"><div class="row"><div><b>'+esc(x.c.name)+'</b> <span class="k">'+esc(x.c.product)+'</span><div class="k">Qist '+n(x.due)+' · Received '+n(x.r)+' · Remaining '+n(x.left)+'</div></div><div style="text-align:right"><div class="bl"><b>'+n(x.r)+'</b></div><span class="tag">Wasool</span></div></div>'+
+ '<div class="row" style="margin-top:8px" onclick="event.stopPropagation()"><input id="mp-'+x.c.id+'" type="number" min="0" max="'+x.left+'" inputmode="numeric" placeholder="Wasooli amount" value="'+x.r+'" style="max-width:130px;padding:8px"><input id="md-'+x.c.id+'" type="date" value="'+mm+'-'+String(new Date().getDate()).padStart(2,"0")+'" style="max-width:145px;padding:8px"><button style="padding:8px" onclick="saveMonthPayment(\\''+x.c.id+'\\')">Save</button></div>'+
+ '<div class="fl" onclick="event.stopPropagation()"><button class="s" onclick="contactCustomer(\\''+x.c.id+'\\',\\'wa\\')">WhatsApp</button><button class="s" onclick="contactCustomer(\\''+x.c.id+'\\',\\'call\\')">Call</button><button class="s" onclick="contactCustomer(\\''+x.c.id+'\\',\\'sms\\')">SMS</button><button class="s" onclick="customerReceipt(\\''+x.c.id+'\\')">رسید PDF</button></div></div>').join('')||'<p class="k">Is month koi qist nahi</p>')+
+ (keys.length?'<div class="sec">SAB MAHINE</div><div class="c"><table><tr class="k"><td>Month</td><td align=right>Received</td><td align=right>Profit</td></tr>'+keys.map(m=>'<tr onclick="mm=\\''+m+'\\';render()" style="cursor:pointer"><td>'+ML(m)+'</td><td align=right class="bl">'+n(ms[m].r)+'</td><td align=right class="pos">'+n(ms[m].p)+'</td></tr>').join('')+'</table></div>':'');
+}
+''' + s[b:]
+needle='@JavascriptInterface public void createReceipt(String json) { runOnUiThread(() -> beginReceipt(json)); }'
+s = s.replace(needle, needle + '\n            @JavascriptInterface public void openContact(String kind, String number) { runOnUiThread(() -> launchContact(kind, number)); }')
+java_marker='    private void beginReceipt(String json) {'
+launch = r'''
+    private void launchContact(String kind, String rawNumber) {
+        try {
+            String digits = rawNumber == null ? "" : rawNumber.trim().replaceAll("[^0-9+]", "");
+            if (digits.startsWith("0")) digits = "92" + digits.substring(1);
+            else if (digits.startsWith("3")) digits = "92" + digits;
+            if (digits.isEmpty()) { Toast.makeText(this, "Phone number missing", Toast.LENGTH_SHORT).show(); return; }
+            Intent intent;
+            if ("call".equals(kind)) intent = new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + digits));
+            else if ("sms".equals(kind)) intent = new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + digits));
+            else intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + digits.replace("+", "")));
+            startActivity(intent);
+        } catch (Exception e) { Toast.makeText(this, "Required app is not available", Toast.LENGTH_LONG).show(); }
+    }
+
+'''
+j = j.replace(java_marker, launch + java_marker)
+java.write_text(j, encoding="utf-8")
+
+print('Fixed customer phone field and native contact buttons')

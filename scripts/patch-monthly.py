@@ -17,7 +17,7 @@ function contactCustomer(id,kind){
 }
 function customerReceipt(id){
  const c=D.find(x=>x.id===id);if(!c)return;
- const data={name:c.name,down:c.down||0,given:c.total||0,received:(c.down||0)+got(c),remaining:rem(c),date:new Date().toLocaleDateString("ur-PK")};
+ const data={name:c.name,down:c.down||0,given:c.total||0,received:got(c),remaining:rem(c),date:new Date().toLocaleDateString("ur-PK")};
  if(window.Android&&Android.createReceipt){Android.createReceipt(JSON.stringify(data));return}
  alert2("PDF receipt ke liye app ka naya version install karein");
 }
@@ -47,6 +47,7 @@ s = s.replace('document.querySelectorAll("nav button").forEach', patch + '\ndocu
 html.write_text(s, encoding="utf-8")
 java = root / "app/src/main/java/com/qistmanager/app/MainActivity.java"
 j = java.read_text(encoding="utf-8")
+j = j.replace('webView.setWebViewClient(new WebViewClient());', 'webView.setWebViewClient(new WebViewClient() { @Override public boolean shouldOverrideUrlLoading(WebView view, String url) { if (url.startsWith("tel:") || url.startsWith("sms:") || url.startsWith("https://wa.me/")) { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); return true; } return false; } });')
 j = j.replace('import android.graphics.Color;', 'import android.graphics.Color;\nimport android.graphics.pdf.PdfDocument;\nimport android.view.Gravity;\nimport android.view.View;\nimport android.widget.TextView;\nimport org.json.JSONObject;')
 j = j.replace('private static final int OPEN_BACKUP = 7102;', 'private static final int OPEN_BACKUP = 7102;\n    private static final int CREATE_RECEIPT = 7103;')
 j = j.replace('private String pendingBackup;', 'private String pendingBackup;\n    private JSONObject pendingReceipt;')

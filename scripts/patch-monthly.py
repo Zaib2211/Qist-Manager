@@ -150,7 +150,7 @@ function mon(){
 }
 ''' + s[b:]
 html.write_text(s, encoding="utf-8")
-needle='@JavascriptInterface public void createReceipt(String json) { runOnUiThread(() -> beginReceipt(json)); }'
+s = s.replace("</script>", r'''\nfunction contactCustomer(id,kind){\n const c=D.find(x=>x.id===id);if(!c)return;\n const p=String(c.phone||"").trim();\n if(!p){alert2("Pehle Edit mein customer ka phone number add karein");sel=id;edit=id;tab="add";render();return}\n if(window.Android&&Android.openContact){Android.openContact(kind,p);return}\n alert2("Contact feature sirf installed Android app mein kaam karega");\n}\nfunction customerReceipt(id){\n const c=D.find(x=>x.id===id);if(!c)return;\n const data={name:c.name,down:c.down||0,given:c.total||0,received:got(c),remaining:rem(c),date:new Date().toLocaleDateString("ur-PK")};\n if(window.Android&&Android.createReceipt){Android.createReceipt(JSON.stringify(data));return}\n alert2("PDF receipt ke liye app ka naya version install karein");\n}\n''' + "\\n</script>")\nneedle='@JavascriptInterface public void createReceipt(String json) { runOnUiThread(() -> beginReceipt(json)); }'
 j = j.replace(needle, needle + '\n            @JavascriptInterface public void openContact(String kind, String number) { runOnUiThread(() -> launchContact(kind, number)); }')
 java_marker='    private void beginReceipt(String json) {'
 launch = r'''

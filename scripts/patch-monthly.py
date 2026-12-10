@@ -125,7 +125,7 @@ s = s[:a] + r'''function contactCustomer(id,kind){
  alert2("Contact feature sirf installed Android app mein kaam karega");
 }
 ''' + s[b:]
-a = s.index("function mon(){")
+a = s.rfind("function mon(){")
 b = s.index("function addPay(){", a)
 s = s[:a] + r'''function saveMonthPayment(id){
  const c=D.find(x=>x.id===id),el=document.getElementById("mp-"+id);if(!c||!el)return;
@@ -149,8 +149,9 @@ function mon(){
  (keys.length?'<div class="sec">SAB MAHINE</div><div class="c"><table><tr class="k"><td>Month</td><td align=right>Received</td><td align=right>Profit</td></tr>'+keys.map(m=>'<tr onclick="mm=\''+m+'\';render()" style="cursor:pointer"><td>'+ML(m)+'</td><td align=right class="bl">'+n(ms[m].r)+'</td><td align=right class="pos">'+n(ms[m].p)+'</td></tr>').join('')+'</table></div>':'');
 }
 ''' + s[b:]
+html.write_text(s, encoding="utf-8")
 needle='@JavascriptInterface public void createReceipt(String json) { runOnUiThread(() -> beginReceipt(json)); }'
-s = s.replace(needle, needle + '\n            @JavascriptInterface public void openContact(String kind, String number) { runOnUiThread(() -> launchContact(kind, number)); }')
+j = j.replace(needle, needle + '\n            @JavascriptInterface public void openContact(String kind, String number) { runOnUiThread(() -> launchContact(kind, number)); }')
 java_marker='    private void beginReceipt(String json) {'
 launch = r'''
     private void launchContact(String kind, String rawNumber) {

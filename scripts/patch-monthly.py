@@ -166,7 +166,7 @@ function customerReceipt(id){
 }
 </script>""")
 needle='@JavascriptInterface public void createReceipt(String json) { runOnUiThread(() -> beginReceipt(json)); }'
-j = j.replace(needle, needle + '\n            @JavascriptInterface public void openContact(String kind, String number) { runOnUiThread(() -> launchContact(kind, number)); }')
+# openContact is already registered alongside createReceipt above; do not register it twice.
 java_marker='    private void beginReceipt(String json) {'
 launch = r'''
     private void launchContact(String kind, String rawNumber) {
